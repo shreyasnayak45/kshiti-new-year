@@ -21,26 +21,42 @@ export default function Music({ compact }) {
     fade.current = requestAnimationFrame(step)
   }
 
-  // Nothing is downloaded until she asks for it.
-  async function toggle() {
+  // Resolves to false when the browser is still waiting for a first touch.
+  async function start() {
     if (!audio.current) {
       audio.current = new Audio('/music.m4a')
       audio.current.loop = true
       audio.current.volume = 0
     }
-    if (on) {
-      setOn(false)
-      fadeTo(0, () => audio.current.pause())
-      return
-    }
     try {
-      setOn(true)
       await audio.current.play()
+      setOn(true)
       fadeTo(LEVEL)
+      return true
     } catch {
-      setOn(false)
+      return false
     }
   }
+
+  function toggle() {
+    if (!on) return start()
+    setOn(false)
+    fadeTo(0, () => audio.current.pause())
+  }
+
+  // The music begins by itself. Most phones refuse sound until the page has
+  // been touched, so there it begins with her first tap: opening the letter.
+  useEffect(() => {
+    const signs = ['click', 'touchend', 'keydown']
+    const stop = () => signs.forEach((n) => document.removeEventListener(n, begin, true))
+    async function begin(e) {
+      if (e.target.closest?.('.music')) return stop() // her own choice wins
+      if (await start()) stop()
+    }
+    signs.forEach((n) => document.addEventListener(n, begin, true))
+    if (!document.hidden) start().then((playing) => playing && stop())
+    return stop
+  }, []) // eslint-disable-line
 
   // Fall silent when she locks her phone or switches away.
   useEffect(() => {
