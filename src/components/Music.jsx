@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react'
+
+const LEVEL = 0.6
+
+export default function Music({ compact }) {
+  const [on, setOn] = useState(false)
+  const audio = useRef(null)
+  const fade = useRef(0)
+
+  function fadeTo(level, then) {
+    cancelAnimationFrame(fade.current)
+    const a = audio.current
+    const from = a.volume
+    const t0 = performance.now()
+    const step = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 1400))
+      a.volume = from + (level - from) * k
+      if (k < 1) fade.current = requestAnimationFrame(step)
+      else then?.()
+    }
+    fade.current = requestAnimationFrame(step)
+  }
+
+  // Nothing is downloaded until she asks for it.
+  async function toggle() {
+    if (!audio.current) {
+      audio.current = new Audio('/music.m4a')
+      audio.current.loop = true
+      audio.current.volume = 0
+    }
+    if (on) {
+      setOn(false)
+      fadeTo(0, () => audio.current.pause())
+      return
+    }
+    try {
+      setOn(true)
+      await audio.current.play()
+      fadeTo(LEVEL)
+    } catch {
+      setOn(false)
+    }
+  }
+
+  // Fall silent when she locks her phone or switches away.
+  useEffect(() => {
+    const onHide = () => {
+      if (!audio.current || !on) return
+      if (document.hidden) audio.current.pause()
+      else audio.current.play().then(() => fadeTo(LEVEL)).catch(() => setOn(false))
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [on])
+  useEffect(() => () => { cancelAnimationFrame(fade.current); audio.current?.pause() }, [])
+
+  return (
+    <button className={`music${on ? ' is-on' : ''}${compact ? ' is-compact' : ''}`} onClick={toggle} aria-label={on ? 'Music playing, tap to pause' : 'Play music'}>
+      <span className="music-label">{on ? 'Music playing' : 'Play music'}</span>
+      <span className="music-bars" aria-hidden="true"><i /><i /><i /><i /></span>
+    </button>
+  )
+}
