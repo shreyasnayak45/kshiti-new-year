@@ -4,6 +4,7 @@ const LEVEL = 0.6
 
 export default function Music({ compact }) {
   const [on, setOn] = useState(false)
+  const [begun, setBegun] = useState(false)
   const audio = useRef(null)
   const fade = useRef(0)
 
@@ -31,6 +32,7 @@ export default function Music({ compact }) {
     try {
       await audio.current.play()
       setOn(true)
+      setBegun(true)
       fadeTo(LEVEL)
       return true
     } catch {
@@ -47,7 +49,7 @@ export default function Music({ compact }) {
   // The music begins by itself. Most phones refuse sound until the page has
   // been touched, so there it begins with her first tap: opening the letter.
   useEffect(() => {
-    const signs = ['click', 'touchend', 'keydown']
+    const signs = ['pointerup', 'touchend', 'click', 'keydown', 'letter:open']
     const stop = () => signs.forEach((n) => document.removeEventListener(n, begin, true))
     async function begin(e) {
       if (e.target.closest?.('.music')) return stop() // her own choice wins
@@ -69,6 +71,10 @@ export default function Music({ compact }) {
     return () => document.removeEventListener('visibilitychange', onHide)
   }, [on])
   useEffect(() => () => { cancelAnimationFrame(fade.current); audio.current?.pause() }, [])
+
+  // Before the music has begun there is only the envelope to touch. If sound
+  // never started, the button appears with the letter so she can still ask.
+  if (!begun && !compact) return null
 
   return (
     <button className={`music${on ? ' is-on' : ''}${compact ? ' is-compact' : ''}`} onClick={toggle} aria-label={on ? 'Music playing, tap to pause' : 'Play music'}>

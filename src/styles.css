@@ -286,7 +286,7 @@ img, svg { display: block; }
 .music {
   position: fixed; z-index: 30; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 16px; border-radius: 23px;
-  font: italic 18px/1 var(--print); color: var(--wine); animation: appear 1.6s ease 3s both; transition: background .5s ease, box-shadow .5s ease;
+  font: italic 18px/1 var(--print); color: var(--wine); animation: appear 1.6s ease 1s both; transition: background .5s ease, box-shadow .5s ease;
 }
 .music.is-compact { background: rgb(253 247 237 / .92); box-shadow: 0 0 0 1px rgb(176 138 76 / .4), 0 6px 18px -6px rgb(90 40 38 / .35); }
 .music-bars { display: flex; align-items: center; gap: 3px; height: 18px; }
