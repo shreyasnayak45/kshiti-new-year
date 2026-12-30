@@ -24,11 +24,6 @@ export default function Music({ compact }) {
 
   // Resolves to false when the browser is still waiting for a first touch.
   async function start() {
-    if (!audio.current) {
-      audio.current = new Audio('/music.m4a')
-      audio.current.loop = true
-      audio.current.volume = 0
-    }
     try {
       await audio.current.play()
       setOn(true)
@@ -46,17 +41,28 @@ export default function Music({ compact }) {
     fadeTo(0, () => audio.current.pause())
   }
 
-  // The music begins by itself. Most phones refuse sound until the page has
-  // been touched, so there it begins with her first tap: opening the letter.
+  // Fetched while the rosebud waits, so the first note is ready for her touch.
   useEffect(() => {
-    const signs = ['pointerup', 'touchend', 'click', 'keydown', 'letter:open']
+    const a = new Audio()
+    a.preload = 'auto'
+    a.loop = true
+    a.volume = 0
+    a.src = '/music.m4a'
+    a.load()
+    audio.current = a
+    return () => { cancelAnimationFrame(fade.current); a.pause() }
+  }, [])
+
+  // Browsers refuse sound until the page has been touched, so the music begins
+  // as the rose opens. Any later touch tries again if that one was refused.
+  useEffect(() => {
+    const signs = ['pointerup', 'touchend', 'click', 'keydown', 'music:begin']
     const stop = () => signs.forEach((n) => document.removeEventListener(n, begin, true))
     async function begin(e) {
       if (e.target.closest?.('.music')) return stop() // her own choice wins
       if (await start()) stop()
     }
     signs.forEach((n) => document.addEventListener(n, begin, true))
-    if (!document.hidden) start().then((playing) => playing && stop())
     return stop
   }, []) // eslint-disable-line
 
@@ -70,9 +76,8 @@ export default function Music({ compact }) {
     document.addEventListener('visibilitychange', onHide)
     return () => document.removeEventListener('visibilitychange', onHide)
   }, [on])
-  useEffect(() => () => { cancelAnimationFrame(fade.current); audio.current?.pause() }, [])
 
-  // Before the music has begun there is only the envelope to touch. If sound
+  // Before the music has begun there is only the rose to touch. If sound
   // never started, the button appears with the letter so she can still ask.
   if (!begun && !compact) return null
 

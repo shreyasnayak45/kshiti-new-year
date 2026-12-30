@@ -81,7 +81,6 @@ export default function Envelope({ leaving, onOpened }) {
   async function open() {
     if (opening) return
     setOpening(true)
-    document.dispatchEvent(new Event('letter:open')) // opening the letter starts the music
     if (prefersStill()) return onOpened(null)
     const { float, shadow, words, press, lift, env, flap, dim, cast, glow, letter, seal, guest } = el.current
 

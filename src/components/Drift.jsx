@@ -6,7 +6,7 @@ const load = (src) => { const i = new Image(); i.src = src; return i }
 const rand = (a, b) => a + Math.random() * (b - a)
 
 /* Falling petals and wandering butterflies, painted on one light canvas. */
-export default function Drift({ reading, shower }) {
+export default function Drift({ reading, shower, burst }) {
   const canvas = useRef(null)
   const mood = useRef({})
   mood.current.reading = reading
@@ -50,6 +50,15 @@ export default function Drift({ reading, shower }) {
     let fall = Array.from({ length: small ? 11 : 20 }, () => petal(true))
     mood.current.shower = () => { fall = fall.concat(Array.from({ length: small ? 26 : 48 }, () => petal(false, true))) }
 
+    // Petals thrown gently outward as the rose opens.
+    mood.current.burst = () => {
+      fall = fall.concat(Array.from({ length: small ? 20 : 30 }, () => {
+        const a = rand(0, Math.PI * 2)
+        const v = rand(90, small ? 300 : 460)
+        return { ...petal(false, true), x: W / 2 + Math.cos(a) * 50, y: H * 0.46 + Math.sin(a) * 50, kx: Math.cos(a) * v, ky: Math.sin(a) * v - 50 }
+      }))
+    }
+
     const flies = Array.from({ length: small ? 1 : 2 }, (_, i) => ({
       x: i ? W * 1.1 : -60, y: H * rand(0.2, 0.6), vx: 0, vy: 0, tx: W * rand(0.2, 0.8), ty: H * rand(0.15, 0.5),
       s: rand(0.3, 0.4) * (small ? 0.85 : 1), p: rand(0, 9), a: 0, wait: i * 6,
@@ -77,6 +86,13 @@ export default function Drift({ reading, shower }) {
       for (const p of fall) {
         p.y += p.vy * dt
         p.x += (breeze + Math.cos(t * p.f * 2 + p.p) * p.sway) * dt
+        if (p.kx) {
+          p.x += p.kx * dt
+          p.y += p.ky * dt
+          const drag = Math.exp(-1.5 * dt)
+          p.kx *= drag
+          p.ky *= drag
+        }
         p.a += p.va * dt
         if (p.y > H + 40 && !p.extra) Object.assign(p, petal(false))
         if (p.leaving && (p.o -= dt * 0.7) <= 0) Object.assign(p, petal(true), { leaving: false, x: column() })
@@ -149,6 +165,7 @@ export default function Drift({ reading, shower }) {
   }, [])
 
   useEffect(() => { if (reading) mood.current.part?.() }, [reading])
+  useEffect(() => { if (burst) mood.current.burst?.() }, [burst])
   useEffect(() => { if (shower) mood.current.shower?.() }, [shower])
 
   return <canvas ref={canvas} className="drift" aria-hidden="true" />

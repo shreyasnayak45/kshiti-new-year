@@ -10,6 +10,9 @@ export const content = {
   name: 'Kshiti',
   from: 'Shreyas',
 
+  prelude: 'Touch the rose',
+  preludeNote: 'with your sound on',
+
   greeting: 'A little something for you...',
   openLabel: 'Open Letter',
   postmark: '31 DEC 2026',

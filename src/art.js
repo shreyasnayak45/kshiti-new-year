@@ -57,7 +57,8 @@ function petal(a, w, R, rnd) {
   )
 }
 
-function rose(x, y, size, tone = 'blush', seed = 1) {
+/* `only` draws a single ring of petals, so a rose can open ring by ring. */
+function rose(x, y, size, tone = 'blush', seed = 1, only = null) {
   const rnd = seeded(seed)
   const line = PETALS[tone][4]
   let out = ''
@@ -67,6 +68,7 @@ function rose(x, y, size, tone = 'blush', seed = 1) {
     for (let k = 0; k < n; k++) {
       const a = start + (k / n) * TAU + (rnd() - 0.5) * 0.25
       const d = petal(a, (TAU / n) * (1.5 + rnd() * 0.25), R * (0.95 + rnd() * 0.08), rnd)
+      if (only !== null && only !== i) continue
       const lit = Math.cos(a + 2.2) // light falls from the upper left
       out +=
         `<path d="${d}" transform="translate(1.6 3)" fill="${PETALS[tone][0]}" opacity=".28"/>` +
@@ -80,7 +82,7 @@ function rose(x, y, size, tone = 'blush', seed = 1) {
       }
     }
   })
-  out += `<path d="M-6 2C-7 -6 4 -8 6 -1C7 5 -1 7 -2 2C-2 -1 2 -2 3 1" stroke="${line}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".7"/>`
+  if (only === null || only === LAYERS.length - 1) out += `<path d="M-6 2C-7 -6 4 -8 6 -1C7 5 -1 7 -2 2C-2 -1 2 -2 3 1" stroke="${line}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".7"/>`
   return `<g transform="translate(${x} ${y}) rotate(${f(rnd() * 360)}) scale(${size / 100})">${out}</g>`
 }
 
@@ -222,6 +224,15 @@ export const envelopeSpray = uri(
     `<path d="M80 180Q130 150 158 116" stroke="#8b8770" stroke-width="1.3" fill="none"/>` + bud(157, 118, 38, 30, 'rose') +
     tuck(66, 184, 48, [-60, 120, 180]) + tuck(116, 206, 32, [50, -30], 'dusk') +
     rose(116, 206, 32, 'cream', 52) + rose(66, 184, 48, 'rose', 53),
+)
+
+/* The rose that opens at the very beginning: seven rings and its leaves. */
+export const bloom = LAYERS.map((_, i) => uri(240, 240, rose(120, 120, 100, 'wine', 72, i)))
+export const bloomLeaves = uri(
+  400, 400,
+  sprig([200, 200, 120, 90, 24, 96], 8, 52, 'dusk') + sprig([200, 200, 300, 110, 380, 128], 8, 52, 'dusk') + sprig([200, 200, 170, 320, 96, 372], 7, 48, 'gold', 0.2) +
+    mist(220, 230, 48, 170, 73) + mist(180, 180, -112, 170, 74) +
+    tuck(200, 200, 104, [-152, -96, -30, 24, 84, 150]),
 )
 
 export const stampRose = uri(
